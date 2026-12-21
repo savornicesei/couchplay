@@ -13,7 +13,7 @@ Kirigami QML → C++ managers → SessionRunner → GamescopeInstance
                                    └─ PlayerStore  ─ players/<name>/{home,layers}
 ```
 
-- `src/main.cpp` initializes Qt/QML, parses profile-launch arguments, and handles single-instance activation through `CommandLineBridge`. `src/qml/Main.qml` constructs managers, injects dependencies, and connects UI notifications.
+- `src/main.cpp` initializes Qt/QML, parses profile-launch arguments, and handles single-instance activation through `CommandLineBridge`. `ApplicationController` owns and wires the shared managers; `src/qml/Main.qml` consumes them and connects UI notifications.
 - `SessionManager` owns editable `SessionProfile`/`InstanceConfig` values. Profiles are KConfig `.conf` files below `QStandardPaths::AppDataLocation/profiles`, not JSON. Persist stable device IDs; runtime input-event numbers are separate.
 - `PresetManager` resolves launcher/game selections into `LaunchCommand` (`program`, argv, working directory). Steam/Heroic config managers handle launcher-specific discovery and data; generic applications come from desktop entries/custom presets.
 - `SessionRunner` validates and snapshots the starting profile, checks host tools (`bwrap`, `dbus-run-session`, `gamescope`), runs an optional pre-hook, prepares player homes/mounts/virtual pads, and launches instances sequentially. Physical instances use `GamescopeInstance` (sandboxed via `SandboxCommand`) plus KWin window positioning through `WindowManager`.
@@ -77,7 +77,7 @@ Run the full suite with a private session bus and isolated runtime directory. Au
 
 - **Formatting/naming:** `.clang-format` uses WebKit/C++20, four spaces, 120 columns, Linux braces, right-aligned pointers. `.editorconfig` sets LF/final newline, four spaces for C++/QML/CMake/shell and two for JSON/YAML. Classes/QML files use PascalCase; methods use camelCase; members use `m_camelCase`; event handlers commonly use `onProcessStarted()`.
 - **C++/Qt:** retain SPDX headers, `#pragma once`, `nullptr`, `override`, `QStringLiteral`, `Q_SIGNALS`/`Q_SLOTS`, and `Q_EMIT`. Include the implementation's own header first, then Qt/KDE/system/project headers. Reuse neighboring include/layout conventions.
-- **QML boundary:** managers are `QObject`/`QML_ELEMENT` types with `Q_PROPERTY` plus notify signals and `Q_INVOKABLE` actions. Value configs use `Q_GADGET`/`Q_PROPERTY(... MEMBER ...)`. Compare before emitting change notifications; avoid duplicating authoritative C++ state in QML.
+- **QML boundary:** managers are `QObject` types registered by GUI-side `QML_FOREIGN` adapters, with `Q_PROPERTY` plus notify signals and `Q_INVOKABLE` actions. Value configs use `Q_GADGET`/`Q_PROPERTY(... MEMBER ...)`. Compare before emitting change notifications; avoid duplicating authoritative C++ state in QML.
 - **Composition/ownership:** inject managers (`PlayerStore`, etc.) through existing setters/properties; use QML `required property` for mandatory page dependencies. Parent-owned QObjects cover runner-created instances/processes/`PadForwarder`s; injected dependencies are not runner-owned.
 - **State/lifecycle:** `SessionRunner.active` includes startup/hooks/teardown; `running` reflects live instances. Keep these distinct. Use signals, `QTimer`, and `QProcess::finished/errorOccurred` for lifecycle transitions; retain bounded startup/restart behavior and cleanup on failure.
 - **Blocking caveat:** `HostProcess` probes, `PadForwarder::start`, and `GamescopeInstance::stop` are synchronous; do not describe the whole launch path as asynchronous. Avoid adding event-loop blocking work. Existing KWin positioning also contains a blocking wait.
@@ -112,8 +112,12 @@ Run the full suite with a private session bus and isolated runtime directory. Au
 
 ## Testing & QA
 
-- QtTest executables are registered with CTest in `tests/CMakeLists.txt`. Tests compile shared manager source lists into each executable, not a production library and not direct `.cpp` includes. Register new targets through the existing `add_couchplay_test` helper.
+- QtTest executables are registered with CTest in `tests/CMakeLists.txt`. Tests link the same `couchplay_core` runtime library as the GUI; do not recompile manager sources or directly include `.cpp` files. Register new targets through the existing `add_couchplay_test` helper.
 - Follow handwritten test doubles (`FakeGamescopeInstance` via `SessionRunner::setInstanceFactory`, `PadForwarder::setProgramOverrideForTesting` with a shell-script stub), `QTemporaryDir`, scoped environment restoration, and Qt test paths. Some tests use `#define private public`; reuse existing seams rather than adding a mocking framework. Use `QSignalSpy` and bounded `QTRY_*` assertions for async transitions.
 - Cover changed observable behavior: profile persistence/migration, launch validation, lifecycle/failure cleanup, config parsing, sandbox argv ordering (`SandboxCommand`), and player-name/path boundaries (`PlayerStore`). Steam tests use fabricated account/VDF trees under a fake player home.
 - `.github/workflows/ci.yml` runs the full suite on a hosted runner inside Fedora 41, then launches the real app offscreen/software with isolated HOME/XDG paths and timeouts: `--help` succeeds; `--start` without a profile exits 2; an absent profile exits 1. This is CLI startup/error-path smoke, not rendered UI or gaming E2E. Formatting/tidy are not CI gates.
 - Appium/self-hosted E2E infrastructure is removed. Before release, manually check profile save/load/duplication and Steam registration in the real QML UI; physical-session controller/audio isolation (one virtual pad per player, sandbox `/dev`) and teardown with `couchplay-padfwd`/`bwrap`; and Sunshine/Moonlight pairing, streaming, and cleanup. Tests that inspect host devices/screens may skip or vary with the environment; green offscreen tests do not prove those hardware paths.
+
+## Write documentation
+
+- capture architecture decision records (ADR) in `docs\adr`. See https://github.com/architecture-decision-record/architecture-decision-record for how to write ADR

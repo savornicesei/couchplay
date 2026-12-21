@@ -6,7 +6,6 @@
 #include <QByteArray>
 #include <QObject>
 #include <QString>
-#include <qqmlintegration.h>
 
 #include <functional>
 
@@ -24,7 +23,6 @@ class QProcess;
 class UpdateChecker : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
     Q_PROPERTY(State state READ state NOTIFY stateChanged)
     Q_PROPERTY(QString currentVersion READ currentVersion CONSTANT)
     Q_PROPERTY(QString displayVersion READ displayVersion CONSTANT)
@@ -49,7 +47,7 @@ public:
     UpdateChecker(const QString &installMethod, ProcessConfigurator configurator, QObject *parent = nullptr);
 
     Q_INVOKABLE void checkForUpdates(); // manual: Settings page
-    Q_INVOKABLE void checkForUpdatesOnStartup(); // automatic: Main.qml only, emits checkFinished(automatic=true)
+    Q_INVOKABLE void checkForUpdatesOnStartup(); // automatic: ApplicationController startup, emits checkFinished(automatic=true)
     /** Downloads, verifies and installs the latest release bundle on the host. Only valid for Flatpak installs with a known update. */
     Q_INVOKABLE void updateNow();
 

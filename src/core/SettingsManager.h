@@ -4,7 +4,6 @@
 #pragma once
 
 #include <QObject>
-#include <qqmlintegration.h>
 #include <QString>
 #include <QStringList>
 
@@ -17,7 +16,6 @@
 class SettingsManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
 
     // General settings
     Q_PROPERTY(bool hidePanels READ hidePanels WRITE setHidePanels NOTIFY hidePanelsChanged)

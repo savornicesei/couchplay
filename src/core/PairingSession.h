@@ -8,7 +8,6 @@
 #include <QSize>
 #include <QString>
 #include <QVariantList>
-#include <qqmlintegration.h>
 
 #include "SessionManager.h"
 #include "SessionRunner.h"
@@ -30,7 +29,6 @@
 class PairingSession : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
 
     Q_PROPERTY(State state READ state NOTIFY stateChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)

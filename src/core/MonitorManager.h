@@ -5,7 +5,6 @@
 
 #include <QHash>
 #include <QObject>
-#include <qqmlintegration.h>
 #include <QString>
 #include <QVariantMap>
 
@@ -20,7 +19,6 @@ class QProcess;
 class MonitorManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
     Q_PROPERTY(QVariantList monitors READ monitorsAsVariant NOTIFY monitorsChanged)
     Q_PROPERTY(int monitorCount READ monitorCount NOTIFY monitorsChanged)
 

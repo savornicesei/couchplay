@@ -5,6 +5,7 @@ Core business logic layer: device management, session orchestration, player/sand
 
 ## STRUCTURE
 **Managers and services:**
+- `ApplicationController` - Owns/wires shared managers, catalog initialization, CLI launches, device/profile synchronization and shutdown; no QML engine required
 - `SessionRunner` - Orchestrates multiple GamescopeInstance launches (host-tool check → pre-hook → pad forwarders → session resources → displays → instances)
 - `DeviceManager` - Input device detection from /proc/bus/input/devices, hotplug state machine; ignores `CouchPlay ` virtual pads
 - `PlayerStore` - Player directories (`players/<name>/{home,layers}`), name validation, create/delete
@@ -17,7 +18,7 @@ Core business logic layer: device management, session orchestration, player/sand
 - `SteamCompatToolMapping` - Compat-tool mapping edits for Steam `config.vdf`
 - `PresetManager` - Launch preset profiles, .desktop scanning
 - `SessionManager` - Session profiles (KConfig), instance configuration (`InstanceConfig::player`)
-- `WindowManager` - Window positioning via KWin (QML_SINGLETON)
+- `WindowManager` - Window positioning via KWin (GUI-side QML_SINGLETON registration)
 - `CommandVerifier` - Static utility: command validation, Flatpak detection, PATH resolution
 - `SettingsManager` - KConfig-based app settings
 - `VirtualDeviceWatcher` - Virtual device monitoring during sessions
@@ -48,7 +49,7 @@ Core business logic layer: device management, session orchestration, player/sand
 
 ## CONVENTIONS
 
-**Manager Pattern:** QObject → QML_ELEMENT, Q_PROPERTY for data, Q_INVOKABLE for actions, dependency injection with `*Changed` signals, emit `errorOccurred(QString)` for errors
+**Manager Pattern:** QObject → GUI-side QML_FOREIGN registration, Q_PROPERTY for data, Q_INVOKABLE for actions, dependency injection with `*Changed` signals, emit `errorOccurred(QString)` for errors
 
 **Struct Pattern (Q_GADGET):** Plain data structs, Q_PROPERTY with MEMBER, Q_DECLARE_METATYPE for QVariant conversion, no logic
 

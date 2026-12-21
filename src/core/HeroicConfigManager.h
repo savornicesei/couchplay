@@ -5,7 +5,6 @@
 
 #include <QList>
 #include <QObject>
-#include <qqmlintegration.h>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -76,7 +75,6 @@ Q_DECLARE_METATYPE(HeroicGame)
 class HeroicConfigManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
 
     Q_PROPERTY(HeroicPaths heroicPaths READ heroicPaths NOTIFY heroicPathsChanged)
     Q_PROPERTY(bool heroicDetected READ isHeroicDetected NOTIFY heroicPathsChanged)

@@ -9,14 +9,12 @@
 #include <QObject>
 #include <QString>
 #include <QVariantList>
-#include <qqmlintegration.h>
 
 class SessionManager;
 
 class SteamShortcutManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
     Q_PROPERTY(QVariantList accounts READ accounts NOTIFY accountsChanged)
     Q_PROPERTY(SessionManager *sessionManager READ sessionManager WRITE setSessionManager NOTIFY sessionManagerChanged)
 

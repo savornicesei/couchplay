@@ -4,8 +4,9 @@
 # Enable testing
 enable_testing()
 
-# Find Qt6 Test
+# WindowManager's generated KWin scripts are evaluated by QJSEngine in its test only.
 find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
+find_package(Qt6Qml 6.5 QUIET)
 
 # Include directories for tests
 set(TEST_INCLUDE_DIRS
@@ -16,102 +17,11 @@ set(TEST_INCLUDE_DIRS
     ${PROJECT_BINARY_DIR}
 )
 
-# Common manager sources (for tests)
-set(TEST_MANAGER_SOURCES
-    ../src/core/DeviceManager.cpp
-    ../src/core/DeviceManager.h
-    ../src/core/SessionManager.cpp
-    ../src/core/SessionManager.h
-    ../src/core/SessionRunner.cpp
-    ../src/core/SessionRunner.h
-    ../src/core/LaunchTypes.h
-    ../src/core/CommandLineOptions.cpp
-    ../src/core/CommandLineOptions.h
-    ../src/core/SignalBridge.cpp
-    ../src/core/SignalBridge.h
-    ../src/core/GamescopeInstance.cpp
-    ../src/core/GamescopeInstance.h
-    ../src/core/MonitorManager.cpp
-    ../src/core/MonitorManager.h
-    ../src/core/AudioManager.cpp
-    ../src/core/AudioManager.h
-    ../src/core/WindowManager.cpp
-    ../src/core/WindowManager.h
-    ../src/core/PresetManager.cpp
-    ../src/core/PresetManager.h
-    ../src/core/SteamCompatToolMapping.cpp
-    ../src/core/SteamCompatToolMapping.h
-    ../src/core/HeroicConfigManager.cpp
-    ../src/core/HeroicConfigManager.h
-    ../src/core/SteamConfigManager.cpp
-    ../src/core/SteamConfigManager.h
-    ../src/core/SteamShortcutManager.cpp
-    ../src/core/SteamShortcutManager.h
-    ../src/core/SteamAccountDiscovery.cpp
-    ../src/core/SteamAccountDiscovery.h
-    ../src/core/SteamShortcutsVdf.cpp
-    ../src/core/SteamShortcutsVdf.h
-    ../src/core/SettingsManager.cpp
-    ../src/core/SettingsManager.h
-    ../src/core/Logging.cpp
-    ../src/core/Logging.h
-    ../src/core/CommandVerifier.cpp
-    ../src/core/CommandVerifier.h
-
-    ../src/core/SunshineConfig.cpp
-    ../src/core/SunshineConfig.h
-    ../src/core/StreamManager.cpp
-    ../src/core/StreamManager.h
-    ../src/core/SunshineApiClient.cpp
-    ../src/core/SunshineApiClient.h
-    ../src/core/HostProcess.cpp
-    ../src/core/HostProcess.h
-    ../src/core/VirtualDisplayManager.cpp
-    ../src/core/VirtualDisplayManager.h
-    ../src/core/PairingSession.cpp
-    ../src/core/PairingSession.h
-    ../src/core/StreamAudio.cpp
-    ../src/core/StreamAudio.h
-    ../src/core/UpdateChecker.cpp
-    ../src/core/UpdateChecker.h
-    ../src/core/PlayerStore.cpp
-    ../src/core/PlayerStore.h
-    ../src/core/HostStatus.cpp
-    ../src/core/HostStatus.h
-    ../src/core/PlayerFiles.cpp
-    ../src/core/PlayerFiles.h
-    ../src/core/SandboxCommand.cpp
-    ../src/core/SandboxCommand.h
-    ../src/core/PadForwarder.cpp
-    ../src/core/PadForwarder.h
-)
-
-
 # Function to create a test executable
 function(add_couchplay_test TEST_NAME)
-    add_executable(${TEST_NAME}
-        ${TEST_NAME}.cpp
-        ${TEST_MANAGER_SOURCES}
-    )
+    add_executable(${TEST_NAME} ${TEST_NAME}.cpp)
 
-    target_link_libraries(${TEST_NAME} PRIVATE
-        Qt6::Core
-        Qt6::Quick
-        Qt6::Qml
-        Qt6::Gui
-        Qt6::QuickControls2
-        Qt6::Widgets
-        Qt6::DBus
-        Qt6::Network
-        Qt6::Test
-        KF6::I18n
-        KF6::CoreAddons
-        KF6::ConfigCore
-        KF6::ConfigGui
-        KF6::DBusAddons
-        KF6::IconThemes
-        KF6::GlobalAccel
-    )
+    target_link_libraries(${TEST_NAME} PRIVATE couchplay_core Qt6::Test)
 
     target_include_directories(${TEST_NAME} PRIVATE ${TEST_INCLUDE_DIRS})
 
@@ -127,6 +37,19 @@ endfunction()
 
 
 
+add_couchplay_test(test_applicationcontroller)
+if(COUCHPLAY_BUILD_GUI)
+    add_couchplay_test(test_qmlsmoke)
+    ecm_add_qml_module(test_qmlsmoke
+        URI io.github.hikaps.couchplay VERSION 1.0
+        OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/qml/io/github/hikaps/couchplay
+    )
+    target_sources(test_qmlsmoke PRIVATE ../src/qml/QmlTypes.h)
+    target_include_directories(test_qmlsmoke PRIVATE ../src/qml)
+    target_link_libraries(test_qmlsmoke PRIVATE Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Widgets)
+    target_compile_definitions(test_qmlsmoke PRIVATE TEST_QML_DIR="${PROJECT_SOURCE_DIR}/src/qml")
+    set_tests_properties(test_qmlsmoke PROPERTIES ENVIRONMENT "QT_QUICK_BACKEND=software")
+endif()
 add_couchplay_test(test_commandlineoptions)
 add_couchplay_test(test_signalbridge)
 add_couchplay_test(test_logredactor)
@@ -143,7 +66,12 @@ add_couchplay_test(test_monitormanager)
 # A fractional scale makes QScreen::size() (logical) differ from the physical size, which the test checks.
 set_tests_properties(test_monitormanager PROPERTIES ENVIRONMENT "QT_SCALE_FACTOR=2.5")
 add_couchplay_test(test_presetmanager)
-add_couchplay_test(test_windowmanager)
+if(TARGET Qt6::Qml)
+    add_couchplay_test(test_windowmanager)
+    target_link_libraries(test_windowmanager PRIVATE Qt6::Qml)
+else()
+    message(STATUS "Skipping test_windowmanager: its KWin JavaScript checks require Qt QML")
+endif()
 add_couchplay_test(test_presetmanager_integration)
 add_couchplay_test(test_scanapplications)
 add_couchplay_test(test_sessionmanager)

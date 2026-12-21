@@ -27,11 +27,15 @@ Kirigami.ScrollablePage {
 
     property var updateChecker: null
 
-    PresetManager {
-        id: internalPresetManager
+    Loader {
+        id: internalPresetLoader
+        active: !root.presetManager
+        sourceComponent: Component {
+            PresetManager {}
+        }
     }
 
-    readonly property var activePresetManager: root.presetManager ?? internalPresetManager
+    readonly property var activePresetManager: root.presetManager ?? internalPresetLoader.item
 
     readonly property bool hidePanels: settingsManager?.hidePanels ?? true
     readonly property bool restoreSession: settingsManager?.restoreSession ?? false

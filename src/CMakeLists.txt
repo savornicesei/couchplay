@@ -1,8 +1,67 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2024 hikaps
 
-# Create a static library for non-QML sources (used by tests)
+# Shared runtime: no QML engine or GUI resources required.
 add_library(couchplay_core STATIC
+    core/ApplicationController.cpp
+    core/ApplicationController.h
+    core/HomePathMapping.h
+    core/DeviceManager.cpp
+    core/DeviceManager.h
+    core/SessionManager.cpp
+    core/CommandLineOptions.cpp
+    core/CommandLineOptions.h
+    core/CommandLineBridge.h
+    core/SignalBridge.cpp
+    core/SignalBridge.h
+    core/SessionManager.h
+    core/LaunchTypes.h
+    core/SessionRunner.cpp
+    core/SessionRunner.h
+    core/GamescopeInstance.cpp
+    core/GamescopeInstance.h
+    core/MonitorManager.cpp
+    core/MonitorManager.h
+    core/AudioManager.cpp
+    core/AudioManager.h
+    core/WindowManager.cpp
+    core/WindowManager.h
+    core/PresetManager.cpp
+    core/PresetManager.h
+    core/HeroicConfigManager.cpp
+    core/HeroicConfigManager.h
+    core/SteamAccountDiscovery.cpp
+    core/SteamAccountDiscovery.h
+    core/SteamConfigManager.cpp
+    core/SteamConfigManager.h
+    core/SteamShortcutManager.cpp
+    core/SteamShortcutManager.h
+    core/SteamShortcutsVdf.cpp
+    core/SteamShortcutsVdf.h
+    core/SettingsManager.cpp
+    core/SettingsManager.h
+    core/SunshineConfig.cpp
+    core/SunshineConfig.h
+    core/StreamManager.cpp
+    core/StreamManager.h
+    core/SunshineApiClient.cpp
+    core/SunshineApiClient.h
+    core/HostProcess.cpp
+    core/HostProcess.h
+    core/VirtualDisplayManager.cpp
+    core/VirtualDisplayManager.h
+    core/PairingSession.cpp
+    core/PairingSession.h
+    core/StreamAudio.cpp
+    core/StreamAudio.h
+    core/UpdateChecker.cpp
+    core/UpdateChecker.h
+    core/PlayerStore.cpp
+    core/PlayerStore.h
+    core/HostStatus.cpp
+    core/HostStatus.h
+    core/PadForwarder.cpp
+    core/PadForwarder.h
     core/CommandVerifier.cpp
     core/CommandVerifier.h
     core/Logging.cpp
@@ -18,19 +77,12 @@ add_library(couchplay_core STATIC
 # Link libraries for core library
 target_link_libraries(couchplay_core PUBLIC
     Qt6::Core
-    Qt6::Quick
-    Qt6::Qml
     Qt6::Gui
-    Qt6::QuickControls2
     Qt6::Widgets
     Qt6::DBus
     Qt6::Network
     KF6::I18n
-    KF6::CoreAddons
-    KF6::ConfigCore
-    KF6::ConfigGui
-    KF6::IconThemes
-    KF6::DBusAddons
+    CouchPlay::ConfigCore
     KF6::GlobalAccel
 )
 
@@ -45,8 +97,13 @@ target_include_directories(couchplay_core PUBLIC
 # Enable AUTOMOC for core library
 set_target_properties(couchplay_core PROPERTIES
     AUTOMOC ON
-    AUTORCC ON
 )
+qt_extract_metatypes(couchplay_core)
+
+# A core-only build skips QML generation and GUI dependencies.
+if(NOT COUCHPLAY_BUILD_GUI)
+    return()
+endif()
 
 # Create the executable
 add_executable(couchplay)
@@ -80,71 +137,20 @@ ecm_add_qml_module(couchplay
         qml/components/dialogs/AddToSteamDialog.qml
 )
 
-# C++ sources for main executable (includes QML_ELEMENT classes)
-target_sources(couchplay PRIVATE
-    main.cpp
-    core/DeviceManager.cpp
-    core/DeviceManager.h
-    core/SessionManager.cpp
-    core/CommandLineOptions.cpp
-    core/CommandLineOptions.h
-    core/CommandLineBridge.h
-    core/SignalBridge.cpp
-    core/SignalBridge.h
-    core/SessionManager.h
-    core/LaunchTypes.h
-    core/SessionRunner.cpp
-    core/SessionRunner.h
-    core/GamescopeInstance.cpp
-    core/GamescopeInstance.h
-    core/MonitorManager.cpp
-    core/MonitorManager.h
-    core/AudioManager.cpp
-    core/AudioManager.h
-    core/WindowManager.cpp
-    core/WindowManager.h
-
-     core/PresetManager.cpp
-     core/PresetManager.h
-     core/HeroicConfigManager.cpp
-     core/HeroicConfigManager.h
-    core/SteamAccountDiscovery.cpp
-    core/SteamAccountDiscovery.h
-     core/SteamConfigManager.cpp
-     core/SteamConfigManager.h
-    core/SteamShortcutManager.cpp
-    core/SteamShortcutManager.h
-    core/SteamShortcutsVdf.cpp
-    core/SteamShortcutsVdf.h
-    core/SettingsManager.cpp
-    core/SettingsManager.h
-    core/SunshineConfig.cpp
-    core/SunshineConfig.h
-    core/StreamManager.cpp
-    core/StreamManager.h
-    core/SunshineApiClient.cpp
-    core/SunshineApiClient.h
-    core/HostProcess.cpp
-    core/HostProcess.h
-    core/VirtualDisplayManager.cpp
-    core/VirtualDisplayManager.h
-    core/PairingSession.cpp
-    core/PairingSession.h
-    core/StreamAudio.cpp
-    core/StreamAudio.h
-    core/UpdateChecker.cpp
-    core/UpdateChecker.h
-    core/PlayerStore.cpp
-    core/PlayerStore.h
-    core/HostStatus.cpp
-    core/HostStatus.h
-    core/PadForwarder.cpp
-    core/PadForwarder.h
-)
+# GUI-side QML registration and entry point.
+target_sources(couchplay PRIVATE main.cpp qml/QmlTypes.h)
+target_include_directories(couchplay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/qml)
 
 # Link against core library
 target_link_libraries(couchplay PRIVATE
     couchplay_core
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::Widgets
+    KF6::CoreAddons
+    KF6::IconThemes
+    KF6::DBusAddons
 )
 
 # Install the main executable

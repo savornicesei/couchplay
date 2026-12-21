@@ -9,7 +9,6 @@
 #include <QMap>
 #include <QProcess>
 #include <QObject>
-#include <qqmlintegration.h>
 #include <QRect>
 #include <QSet>
 #include <QString>
@@ -49,7 +48,6 @@ class PresetManager;
 class SessionRunner : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
 
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
     Q_PROPERTY(int runningInstanceCount READ runningInstanceCount NOTIFY runningInstanceCountChanged)
