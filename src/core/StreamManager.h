@@ -13,7 +13,6 @@
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
-#include <qqmlintegration.h>
 
 class SunshineApiClient;
 
@@ -30,7 +29,6 @@ class SunshineApiClient;
 class StreamManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
     Q_PROPERTY(QVariantList streams READ streams NOTIFY streamsChanged)
     Q_PROPERTY(QString hostAddress READ hostAddress CONSTANT)
     Q_PROPERTY(bool autoRestart READ autoRestart WRITE setAutoRestart NOTIFY autoRestartChanged)

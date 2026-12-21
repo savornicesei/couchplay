@@ -18,7 +18,7 @@ QML/Kirigami UI layer: 17 files (~4.3K lines), 6 pages, 5 components, 5 dialogs.
 
 | Task | Location | Notes |
 |------|----------|-------|
-| Manager injection | Main.qml | Creates 11 backend instances, cross-manager signal connections |
+| Manager injection | Main.qml | Consumes ApplicationController-owned managers; presentation signal connections |
 | Page navigation | Main.qml | Helper functions push pages with props (single-page, clear stack) |
 | Navigation graph | Main.qml:139-165 | GlobalDrawer: Home → SessionSetup → Profiles → Users → Settings |
 | Device drag-and-drop | DeviceAssignmentPage.qml | Drag.keys = "application/x-couchplay-device", DropArea per player |
@@ -30,7 +30,7 @@ QML/Kirigami UI layer: 17 files (~4.3K lines), 6 pages, 5 components, 5 dialogs.
 ## CONVENTIONS
 
 **Property Injection:**
-- Main.qml creates manager instances as properties
+- Main.qml requires an injected ApplicationController and exposes its managers as readonly properties; runtime wiring lives in C++
 - Pages declare `required property var managerName`
 - Navigation: `pageStack.push(pageComponent, { manager: instance })`
 

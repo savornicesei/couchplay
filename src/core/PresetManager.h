@@ -9,7 +9,6 @@
 #include <QList>
 #include <QStringList>
 #include <QVariantList>
-#include <qqmlintegration.h>
 
 #include "HeroicConfigManager.h"
 #include "SteamConfigManager.h"
@@ -123,7 +122,6 @@ Q_DECLARE_METATYPE(LaunchPreset)
 class PresetManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
     Q_PROPERTY(QVariantList presets READ presetsAsVariant NOTIFY presetsChanged)
     Q_PROPERTY(QVariantList availableApplications READ availableApplicationsAsVariant NOTIFY applicationsChanged)
 

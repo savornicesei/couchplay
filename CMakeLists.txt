@@ -10,14 +10,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Find ECM (Extra CMake Modules)
 find_package(ECM 6.0.0 REQUIRED NO_MODULE)
-set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake ${ECM_MODULE_PATH})
 
 # Include KDE CMake settings
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
-include(ECMFindQmlModule)
-include(ECMQmlModule)
 include(ECMSetupVersion)
 include(FeatureSummary)
 
@@ -42,33 +40,23 @@ file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/couchplay-buildinfo.h
     CONTENT "#pragma once\n#define COUCHPLAY_DISPLAY_VERSION \"@COUCHPLAY_DISPLAY_VERSION@\"\n"
     @ONLY)
 
-# Find Qt6
-find_package(Qt6 6.5 REQUIRED COMPONENTS
-    Core
-    Quick
-    Qml
-    Gui
-    QuickControls2
-    Widgets
-    DBus
-    Network
-)
+# The runtime needs Gui for screens and Widgets through KGlobalAccel, but no QML engine.
+option(COUCHPLAY_BUILD_GUI "Build the Kirigami application" ON)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets DBus Network)
+find_package(KF6 6.0 REQUIRED COMPONENTS I18n GlobalAccel)
 
-# Find KDE Frameworks 6
-find_package(KF6 6.0 REQUIRED COMPONENTS
-    Kirigami
-    I18n
-    CoreAddons
-    Config
-    IconThemes
-    QQC2DesktopStyle
-    GlobalAccel
-    DBusAddons
-)
-
-
-# Find QML modules at runtime
-ecm_find_qmlmodule(org.kde.kirigami REQUIRED)
+if(COUCHPLAY_BUILD_GUI)
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Qml Quick QuickControls2)
+    find_package(KF6 6.0 REQUIRED COMPONENTS Config Kirigami CoreAddons IconThemes QQC2DesktopStyle DBusAddons)
+    add_library(CouchPlay::ConfigCore ALIAS KF6::ConfigCore)
+    include(ECMFindQmlModule)
+    include(ECMQmlModule)
+    ecm_find_qmlmodule(org.kde.kirigami REQUIRED)
+else()
+    # KConfig's aggregate CMake package also requires its QML component on some distros.
+    # Discover only the installed ConfigCore library/headers for QML-free consumers.
+    find_package(CouchPlayConfigCore 6.0 REQUIRED)
+endif()
 
 # Build for the beta release channel: enables verbose + rotating-file logging.
 # Declared before add_subdirectory(src) because that is where it is consumed.
@@ -83,29 +71,32 @@ add_subdirectory(tools/padfwd)
 # Enable testing
 option(BUILD_TESTING "Build the testing tree." ON)
 if(BUILD_TESTING)
+    enable_testing()
     add_subdirectory(tests)
 endif()
 
-# Install desktop file
-install(PROGRAMS data/io.github.hikaps.couchplay.desktop
-    DESTINATION ${KDE_INSTALL_APPDIR}
-)
+if(COUCHPLAY_BUILD_GUI)
+    # Install desktop file
+    install(PROGRAMS data/io.github.hikaps.couchplay.desktop
+        DESTINATION ${KDE_INSTALL_APPDIR}
+    )
 
-# Install metainfo
-install(FILES data/io.github.hikaps.couchplay.metainfo.xml
-    DESTINATION ${KDE_INSTALL_METAINFODIR}
-)
+    # Install metainfo
+    install(FILES data/io.github.hikaps.couchplay.metainfo.xml
+        DESTINATION ${KDE_INSTALL_METAINFODIR}
+    )
 
-# Install icons
-install(FILES data/icons/io.github.hikaps.couchplay.png
-    DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/512x512/apps
-)
+    # Install icons
+    install(FILES data/icons/io.github.hikaps.couchplay.png
+        DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/512x512/apps
+    )
 
-# Install Game Mode launcher script
-install(PROGRAMS scripts/couchplay-gamemode.sh
-    DESTINATION ${KDE_INSTALL_BINDIR}
-    RENAME couchplay-gamemode
-)
+    # Install Game Mode launcher script
+    install(PROGRAMS scripts/couchplay-gamemode.sh
+        DESTINATION ${KDE_INSTALL_BINDIR}
+        RENAME couchplay-gamemode
+    )
+endif()
 
 # Summary
 feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)

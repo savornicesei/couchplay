@@ -5,14 +5,12 @@
 
 #include <QObject>
 #include <QProcess>
-#include <qqmlintegration.h>
 #include <QString>
 #include <QVariantList>
 
 class AudioManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
     Q_PROPERTY(QString audioServer READ audioServer NOTIFY audioServerChanged)
     Q_PROPERTY(QVariantList outputDevices READ outputDevices NOTIFY outputDevicesChanged)
 

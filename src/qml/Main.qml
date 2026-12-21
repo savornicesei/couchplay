@@ -16,225 +16,62 @@ Kirigami.ApplicationWindow {
     minimumWidth: Kirigami.Units.gridUnit * 40
     minimumHeight: Kirigami.Units.gridUnit * 30
 
-    property string startupProfileName: ""
-    property bool startupStart: false
-    property bool startupExitAfterSession: false
-    property bool startupSkipPairingCheck: false
-    property var startupGame: ({})
-    property int startupQuickPlayers: 0
-    property string startupLauncher: ""
-    property bool initialRequestPending: false
-    property bool exitOnStartupFailure: false
-    property bool exitAfterActiveSession: false
-    property bool shuttingDown: false
-    signal startupFailed(int exitCode)
+    required property ApplicationController applicationController
 
-    function prepareQuickSession(playerCount) {
-        const players = []
-        for (let i = 1; i <= playerCount; i++) {
-            const name = "player" + i
-            if (!playerStore.exists(name) && !playerStore.createPlayer(name)) {
-                applicationWindow().showPassiveNotification(i18nc("@info", "Could not create player %1", name), "long")
-                return false
-            }
-            players.push(name)
-        }
-        sessionManager.newQuickSession(players)
-        deviceManager.unassignAll()
-        deviceManager.instanceCount = playerCount
-        deviceManager.autoAssignControllers()
-        return true
-    }
-
-    function handleLaunchRequest(profileName, start, exitAfterSession, skipPairingCheck, game, quickPlayers, launcher) {
-        if (sessionRunner.active) {
-            return false
-        }
-        if (quickPlayers > 0) {
-            if (!prepareQuickSession(quickPlayers)) {
-                if (initialRequestPending) startupFailed(1)
-                return false
-            }
-        } else {
-            if (!profileName || profileName === "") {
-                return false
-            }
-            if (!sessionManager.loadProfile(profileName)) {
-                if (initialRequestPending) startupFailed(1)
-                return false
-            }
-            if (!start) {
-                pushSessionSetupPage()
-                return true
-            }
-        }
-        exitOnStartupFailure = initialRequestPending
-        exitAfterActiveSession = exitAfterSession
-        sessionRunner.skipPairingCheck = skipPairingCheck
-        sessionRunner.gameOverride = game || ({})
-        sessionRunner.launcherOverride = launcher || ""
-        // Launched from the command line or a Steam shortcut, so there is nobody to ask: the warning is only logged.
-        const started = sessionRunner.startIgnoringStaleTools()
-        sessionRunner.gameOverride = ({})
-        sessionRunner.launcherOverride = ""
-        if (!started) {
-            exitOnStartupFailure = false
-            exitAfterActiveSession = false
-            if (initialRequestPending) startupFailed(1)
-            return false
-        }
-        return true
-    }
-
-    // Stop any running session before quitting so gamescope/Steam instances are not left behind.
-    // A second request (or the timeout) quits immediately.
-    function requestShutdown() {
-        if (shuttingDown || !sessionRunner.active) {
-            Qt.quit()
-            return
-        }
-        shuttingDown = true
-        shutdownTimeout.start()
-        sessionRunner.stop()
-    }
+    readonly property var settingsManager: applicationController.settingsManager
+    readonly property var deviceManager: applicationController.deviceManager
+    readonly property var sessionManager: applicationController.sessionManager
+    readonly property var sessionRunner: applicationController.sessionRunner
+    readonly property var pairingSession: applicationController.pairingSession
+    readonly property var playerStore: applicationController.playerStore
+    readonly property var hostStatus: applicationController.hostStatus
+    readonly property var monitorManager: applicationController.monitorManager
+    readonly property var presetManager: applicationController.presetManager
+    readonly property var heroicConfigManager: applicationController.heroicConfigManager
+    readonly property var steamConfigManager: applicationController.steamConfigManager
+    readonly property var steamShortcutManager: applicationController.steamShortcutManager
+    readonly property var audioManager: applicationController.audioManager
+    readonly property var updateChecker: applicationController.updateChecker
 
     onClosing: (close) => {
-        if (sessionRunner.active && !shuttingDown) {
-            close.accepted = false
-            requestShutdown()
-        }
+        close.accepted = false
+        applicationController.requestShutdown()
     }
 
-    Timer {
-        id: shutdownTimeout
-        interval: 30000
-        onTriggered: Qt.quit()
-    }
-
-    Component.onCompleted: {
-        if (startupProfileName !== "" || startupQuickPlayers > 0) {
-            initialRequestPending = true
-            Qt.callLater(function() {
-                handleLaunchRequest(startupProfileName, startupStart, startupExitAfterSession, startupSkipPairingCheck, startupGame, startupQuickPlayers, startupLauncher)
-                initialRequestPending = false
-            })
-        }
-    }
-
-    SettingsManager {
-        id: settingsManager
-    }
     Connections {
-        target: commandLineBridge
-        function onLaunchRequested(profileName, start, exitAfterSession, skipPairingCheck, game, quickPlayers, launcher) {
-            commandLineBridge.setRequestAccepted(root.handleLaunchRequest(profileName, start, exitAfterSession, skipPairingCheck, game, quickPlayers, launcher))
+        target: root.applicationController
+        function onErrorOccurred(message) {
+            root.showPassiveNotification(message, "long")
+        }
+        function onSessionSetupRequested() {
+            root.pushSessionSetupPage()
         }
     }
 
-
-    DeviceManager {
-        id: deviceManager
-        settingsManager: settingsManager
-        
-        onDeviceAssigned: function(eventNumber, instanceIndex, previousInstanceIndex) {
-            if (sessionManager) {
-                if (instanceIndex >= 0) {
-                    let stableIds = deviceManager.getStableIdsForInstance(instanceIndex)
-                    let names = deviceManager.getDeviceNamesForInstance(instanceIndex)
-                    sessionManager.setInstanceDeviceStableIds(instanceIndex, stableIds, names)
-                }
-                
-                if (previousInstanceIndex >= 0 && previousInstanceIndex !== instanceIndex) {
-                    let stableIds = deviceManager.getStableIdsForInstance(previousInstanceIndex)
-                    let names = deviceManager.getDeviceNamesForInstance(previousInstanceIndex)
-                    sessionManager.setInstanceDeviceStableIds(previousInstanceIndex, stableIds, names)
-                }
-            }
-        }
-        
-        onDeviceAutoRestored: function(name, instanceIndex) {
-            applicationWindow().showPassiveNotification(
+    Connections {
+        target: root.deviceManager
+        function onDeviceAutoRestored(name, instanceIndex) {
+            root.showPassiveNotification(
                 i18nc("@info", "%1 reconnected to Player %2", name, instanceIndex + 1))
         }
     }
 
-    SessionManager {
-        id: sessionManager
-        presetManager: presetManager
-        // New players follow the primary display's refresh rate instead of a fixed 60 Hz.
-        defaultRefreshRate: {
-            const monitors = monitorManager.monitors
-            for (let i = 0; i < monitors.length; i++) {
-                if (monitors[i].primary) return monitors[i].refreshRate
-            }
-            return monitors.length > 0 ? monitors[0].refreshRate : 60
-        }
-
-        onProfileLoaded: function(deviceInfoByInstance) {
-            if (deviceManager) {
-                deviceManager.unassignAll()
-                
-                for (let instanceStr in deviceInfoByInstance) {
-                    let instanceIndex = parseInt(instanceStr)
-                    let info = deviceInfoByInstance[instanceStr]
-                    let stableIds = info.stableIds || []
-                    let names = info.names || []
-                    if (stableIds.length > 0) {
-                        deviceManager.restoreAssignmentsFromStableIds(instanceIndex, stableIds, names)
-                    }
-                }
-            }
-        }
-        onErrorOccurred: function(message) {
-            applicationWindow().showPassiveNotification(message, "long")
-        }
-    }
-
-    SessionRunner {
-        id: sessionRunner
-        sessionManager: sessionManager
-        deviceManager: deviceManager
-        playerStore: playerStore
-        presetManager: presetManager
-        steamConfigManager: steamConfigManager
-        heroicConfigManager: heroicConfigManager
-        settingsManager: settingsManager
-        monitorManager: monitorManager
-
-        onErrorOccurred: (message) => {
-            applicationWindow().showPassiveNotification(message, "long")
-        }
-        onLibrarySharingDeferred: (player) => {
-            applicationWindow().showPassiveNotification(
+    Connections {
+        target: root.sessionRunner
+        function onLibrarySharingDeferred(player) {
+            root.showPassiveNotification(
                 i18nc("@info", "Game library sharing for %1 starts next session: sign in to Steam now, then restart the session.", player), "long")
         }
-        onStaleToolsDetected: (tools) => {
+        function onStaleToolsDetected(tools) {
             staleToolsDialog.tools = tools
             staleToolsDialog.open()
         }
-        onSessionStarted: {
-            applicationWindow().showPassiveNotification(
-                i18nc("@info", "Session started with %1 instances", runningInstanceCount))
+        function onSessionStarted() {
+            root.showPassiveNotification(
+                i18nc("@info", "Session started with %1 instances", root.sessionRunner.runningInstanceCount))
         }
-        onSessionStopped: {
-            applicationWindow().showPassiveNotification(
-                i18nc("@info", "Session stopped"))
-            if (root.exitAfterActiveSession) {
-                root.exitAfterActiveSession = false
-                Qt.callLater(function() { Qt.quit() })
-            }
-            if (root.shuttingDown) {
-                Qt.callLater(function() { Qt.quit() })
-            }
-        }
-        onSessionStartFailed: function(message) {
-            if (root.exitOnStartupFailure) {
-                root.exitOnStartupFailure = false
-                root.startupFailed(1)
-            }
-            if (root.shuttingDown) {
-                Qt.callLater(function() { Qt.quit() })
-            }
+        function onSessionStopped() {
+            root.showPassiveNotification(i18nc("@info", "Session stopped"))
         }
     }
 
@@ -259,73 +96,12 @@ Kirigami.ApplicationWindow {
         ]
     }
 
-    PairingSession {
-        id: pairingSession
-        sessionManager: sessionManager
-        sessionRunner: sessionRunner
-        settingsManager: settingsManager
-    }
-
-    PlayerStore {
-        id: playerStore
-    }
-
-    HostStatus {
-        id: hostStatus
-    }
-
-    MonitorManager {
-        id: monitorManager
-    }
-
-    PresetManager {
-        id: presetManager
-        
-        Component.onCompleted: {
-            setHeroicConfigManager(heroicConfigManager)
-            setSteamConfigManager(steamConfigManager)
-        }
-    }
-
-    HeroicConfigManager {
-        Component.onCompleted: {
-            detectHeroicPaths()
-            loadGames()
-        }
-        id: heroicConfigManager
-    }
-
-    SteamConfigManager {
-        id: steamConfigManager
-        
-        Component.onCompleted: {
-            refreshSourceAccounts()
-        }
-    }
-
-    SteamShortcutManager {
-        id: steamShortcutManager
-        sessionManager: sessionManager
-    }
-
-    AudioManager {
-        id: audioManager
-    }
-
-    UpdateChecker {
-        id: updateChecker
-
-        Component.onCompleted: {
-            if (settingsManager.checkForUpdatesAutomatically) {
-                updateChecker.checkForUpdatesOnStartup()
-            }
-        }
-
-        // Only the automatic startup check notifies, so there is at most one notice per launch;
-        // manual checks show their result in Settings.
-        onCheckFinished: (automatic, updateAvailable, latestVersion) => {
+    Connections {
+        target: root.updateChecker
+        // Only the automatic startup check notifies; manual checks show their result in Settings.
+        function onCheckFinished(automatic, updateAvailable, latestVersion) {
             if (automatic && updateAvailable) {
-                applicationWindow().showPassiveNotification(
+                root.showPassiveNotification(
                     i18nc("@info", "CouchPlay %1 is available. Open Settings to update.", latestVersion), "long")
             }
         }
@@ -388,10 +164,10 @@ Kirigami.ApplicationWindow {
     }
 
     pageStack.initialPage: HomePage {
-        sessionManager: sessionManager
-        sessionRunner: sessionRunner
-        deviceManager: deviceManager
-        hostStatus: hostStatus
+        sessionManager: root.sessionManager
+        sessionRunner: root.sessionRunner
+        deviceManager: root.deviceManager
+        hostStatus: root.hostStatus
     }
 
     Component {

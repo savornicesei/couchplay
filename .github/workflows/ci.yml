@@ -51,9 +51,33 @@ jobs:
           ccache --show-stats
 
       - name: Test
-        run: dbus-run-session -- ctest --test-dir build --output-on-failure
+        shell: bash
+        run: |
+          runtime=$(mktemp -d)
+          trap 'rm -rf -- "$runtime"' EXIT
+          chmod 700 "$runtime"
+          export XDG_RUNTIME_DIR="$runtime"
+          dbus-run-session -- ctest --test-dir build --output-on-failure
         env:
           QT_QPA_PLATFORM: offscreen
+
+      - name: Build runtime without QML
+        shell: bash
+        run: |
+          cmake -S . -B build/core-only -DCOUCHPLAY_BUILD_GUI=OFF -DBUILD_TESTING=ON \
+            -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Qml=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build/core-only --target test_applicationcontroller --parallel 2
+          if ldd build/core-only/bin/test_applicationcontroller | grep -Eq 'libQt6(Qml|Quick)'; then
+            echo 'The runtime test unexpectedly links Qt QML/Quick'
+            exit 1
+          fi
+          runtime=$(mktemp -d)
+          trap 'rm -rf -- "$runtime"' EXIT
+          chmod 700 "$runtime"
+          export XDG_RUNTIME_DIR="$runtime" QT_QPA_PLATFORM=offscreen
+          dbus-run-session -- ctest --test-dir build/core-only -R '^test_applicationcontroller$' --output-on-failure
+
       - name: Application smoke
         shell: bash
         run: |

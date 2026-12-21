@@ -1,6 +1,6 @@
 # AGENTS.md - Test Guidelines for CouchPlay
 
-QtTest unit test suite for core manager components.
+QtTest unit test suite linking the shared couchplay_core runtime library. test_applicationcontroller runs without a QML engine; test_qmlsmoke adds GUI-only integration coverage.
 
 ## STRUCTURE
 

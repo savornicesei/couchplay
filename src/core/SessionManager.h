@@ -5,7 +5,6 @@
 
 #include <QList>
 #include <QObject>
-#include <qqmlintegration.h>
 #include <QString>
 #include <QVariantList>
 #include <QVariantMap>
@@ -117,7 +116,6 @@ Q_DECLARE_METATYPE(SessionProfile)
 class SessionManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
     Q_PROPERTY(QString currentProfileName READ currentProfileName NOTIFY currentProfileChanged)
     Q_PROPERTY(QString currentLayout READ currentLayout WRITE setCurrentLayout NOTIFY currentLayoutChanged)
     Q_PROPERTY(QString currentGridSubLayout READ currentGridSubLayout WRITE setCurrentGridSubLayout NOTIFY

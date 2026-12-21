@@ -9,7 +9,6 @@
 #include <QString>
 #include <QStringList>
 #include <QTimer>
-#include <QtQml/qqmlregistration.h>
 #include <QVariantMap>
 
 /**
@@ -26,8 +25,6 @@
 class WindowManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
-    QML_SINGLETON
 
 public:
     explicit WindowManager(QObject *parent = nullptr);

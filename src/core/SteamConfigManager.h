@@ -4,7 +4,6 @@
 #pragma once
 
 #include <QObject>
-#include <qqmlintegration.h>
 #include <QString>
 #include <QSet>
 #include <QStringList>
@@ -118,7 +117,6 @@ Q_DECLARE_METATYPE(SteamGame)
 class SteamConfigManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
 
     Q_PROPERTY(SteamPaths steamPaths READ steamPaths NOTIFY steamPathsChanged)
     Q_PROPERTY(bool steamDetected READ isSteamDetected NOTIFY steamPathsChanged)

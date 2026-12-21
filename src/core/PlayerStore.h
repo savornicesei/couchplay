@@ -4,7 +4,6 @@
 #pragma once
 
 #include <QObject>
-#include <qqmlintegration.h>
 #include <QString>
 #include <QStringList>
 
@@ -23,7 +22,6 @@ class PlayerStore : public QObject
     Q_OBJECT
     Q_PROPERTY(QString storageDir READ storageDir NOTIFY storageDirChanged)
     Q_PROPERTY(QString defaultStorageDir READ defaultRootDir CONSTANT)
-    QML_ELEMENT
     Q_PROPERTY(QStringList players READ players NOTIFY playersChanged)
 
 public:

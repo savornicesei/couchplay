@@ -8,7 +8,6 @@
 #include <QMap>
 #include <QObject>
 #include <QPair>
-#include <qqmlintegration.h>
 #include <QSet>
 #include <QString>
 #include <QTimer>
@@ -71,7 +70,6 @@ Q_DECLARE_METATYPE(InputDevice)
 class DeviceManager : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
 
     Q_PROPERTY(QVariantList devices READ devicesAsVariant NOTIFY devicesChanged)
     Q_PROPERTY(QVariantList controllers READ controllersAsVariant NOTIFY devicesChanged)

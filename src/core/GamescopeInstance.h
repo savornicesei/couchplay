@@ -8,7 +8,6 @@
 #include <QList>
 #include <QObject>
 #include <QProcess>
-#include <qqmlintegration.h>
 #include <QRect>
 #include <QString>
 #include <QStringList>
@@ -27,7 +26,6 @@
 class GamescopeInstance : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
     Q_PROPERTY(int index READ index CONSTANT)
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)

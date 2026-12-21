@@ -16,7 +16,6 @@
 #include <QStringList>
 #include <QTimer>
 #include <QVariantMap>
-#include <QtQml/qqmlregistration.h>
 
 #define private public
 #include "WindowManager.h"

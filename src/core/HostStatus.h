@@ -7,7 +7,6 @@
 #include <QProcess>
 #include <QString>
 #include <QStringList>
-#include <qqmlintegration.h>
 
 /**
  * @brief What the host must provide for player sandboxes, plus leftovers of the old root helper.
@@ -20,7 +19,6 @@
 class HostStatus : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
 
     /** Human-readable entries such as "bwrap (package: bubblewrap)". */
     Q_PROPERTY(QStringList missingTools READ missingTools NOTIFY changed)

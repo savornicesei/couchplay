@@ -21,14 +21,8 @@
 #include "couchplay-version.h"
 #include "couchplay-buildinfo.h"
 
-#include "core/AudioManager.h"
-#include "core/DeviceManager.h"
-#include "core/GamescopeInstance.h"
+#include "core/ApplicationController.h"
 #include "core/Logging.h"
-#include "core/MonitorManager.h"
-#include "core/PresetManager.h"
-#include "core/SessionManager.h"
-#include "core/SessionRunner.h"
 #include "core/CommandLineBridge.h"
 #include "core/CommandLineOptions.h"
 #include "core/SignalBridge.h"
@@ -132,18 +126,21 @@ int main(int argc, char *argv[])
         QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
     }
 
+    ApplicationController controller;
+    QObject::connect(&controller, &ApplicationController::exitRequested, &app, &QCoreApplication::exit);
+    // Keep the controller alive until after the QML engine releases its borrowed managers.
     QQmlApplicationEngine engine;
+    QQmlEngine::setObjectOwnership(&controller, QQmlEngine::CppOwnership);
+    engine.setInitialProperties({{QStringLiteral("applicationController"), QVariant::fromValue(&controller)}});
     CommandLineBridge commandLineBridge;
-    engine.rootContext()->setContextProperty(QStringLiteral("commandLineBridge"), &commandLineBridge);
-    engine.setInitialProperties({
-        {QStringLiteral("startupProfileName"), initialRequest.profileName},
-        {QStringLiteral("startupStart"), initialRequest.start},
-        {QStringLiteral("startupExitAfterSession"), initialRequest.exitAfterSession},
-        {QStringLiteral("startupSkipPairingCheck"), initialRequest.skipPairingCheck},
-        {QStringLiteral("startupGame"), initialRequest.game.toVariant()},
-        {QStringLiteral("startupQuickPlayers"), initialRequest.quickPlayers},
-        {QStringLiteral("startupLauncher"), initialRequest.launcher},
-    });
+    QObject::connect(&commandLineBridge, &CommandLineBridge::launchRequested, &controller,
+                     [&controller, &commandLineBridge](const QString &profileName, bool start, bool exitAfterSession,
+                                                       bool skipPairingCheck, const QVariantMap &game,
+                                                       int quickPlayers, const QString &launcher) {
+                         const CommandLineRequest request{profileName, start, exitAfterSession, skipPairingCheck,
+                                                          GameSelection::fromVariant(game), quickPlayers, launcher};
+                         commandLineBridge.setRequestAccepted(controller.handleLaunchRequest(request));
+                     });
     engine.rootContext()->setContextObject(new KLocalizedContext(&engine));
     engine.loadFromModule("io.github.hikaps.couchplay", "Main");
     if (engine.rootObjects().isEmpty()) {
@@ -153,11 +150,17 @@ int main(int argc, char *argv[])
 
     QObject *root = engine.rootObjects().constFirst();
     SignalBridge signalBridge;
-    QObject::connect(&signalBridge, &SignalBridge::terminationRequested, root, [root](int signalNumber) {
+    QObject::connect(&signalBridge, &SignalBridge::terminationRequested, &controller, [&controller](int signalNumber) {
         qInfo() << "Received signal" << signalNumber << "- stopping session and quitting";
-        QMetaObject::invokeMethod(root, "requestShutdown");
+        controller.requestShutdown();
     });
-    QObject::connect(root, SIGNAL(startupFailed(int)), &app, SLOT(exit(int)));
+    // Initialize after presentation has connected notifications, then launch on the event loop.
+    controller.initialize();
+    if (initialRequest.requested()) {
+        QTimer::singleShot(0, &controller, [&controller, initialRequest]() {
+            controller.handleLaunchRequest(initialRequest, true);
+        });
+    }
     QObject::connect(&service,
                      &KDBusService::activateRequested,
                      root,
